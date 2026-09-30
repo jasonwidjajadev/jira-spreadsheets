@@ -1,0 +1,19 @@
+modules:
+  jira:projectPage:
+    - key: jira-spreadsheets-hello-world-project-page
+      resource: main
+      resolver:
+        function: resolver
+      title: jira_spreadsheets
+  function:
+    - key: resolver
+      handler: index.handler
+resources:
+  - key: main
+    path: static/hello-world/build
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/692a35da-4031-4e1d-8bf1-c8a1d3dc398b
