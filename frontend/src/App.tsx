@@ -10,7 +10,7 @@ import Select, { PopupSelect } from '@atlaskit/select';
 import { useState } from 'react';
 import './App.css'
 import fontColour from './assets/font-colour.png'
-import FilterIcon from '@atlaskit/icon/core/filter';
+import Filter from './components/filter/Filter';
 import { cssMap } from '@atlaskit/css';
 import { Popup } from '@atlaskit/popup/popup';
 import { Box } from '@atlaskit/primitives/compiled/box';
@@ -36,7 +36,6 @@ const textSizes = [8, 9, 10, 11, 12, 14, 16, 18, 24, 36].map((size) => ({
 console.log(ChevronDownIcon)
 
 function App() {
-  const [filter, setFilter] = useState(false)
   const [sumOpen, setSumOpen] = useState(false)
   
   return (
@@ -94,7 +93,7 @@ function App() {
           </Button>
         </div>
 
-        <Button isSelected={filter} appearance='subtle' onClick={() => setFilter(!filter)}>Filter</Button>
+        <Filter onChange={(jql) => console.log('Filter JQL:', jql)} />
 
         <Popup
           // shouldRenderToParent

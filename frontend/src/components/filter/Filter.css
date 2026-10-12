@@ -1,0 +1,281 @@
+.filter {
+  position: relative;
+}
+
+.filterPopup {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  /* above the spreadsheet's headers */
+  z-index: 400;
+  border-radius: 8px;
+  background-color: var(--ds-surface-overlay, #FFFFFF);
+  box-shadow: var(--ds-shadow-overlay, 0 8px 12px #091E4226, 0 0 1px #091E424F);
+}
+
+.filterPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 440px;
+  max-width: calc(100vw - 32px);
+  padding: 16px;
+  box-sizing: border-box;
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: normal;
+  color: var(--ds-text, #172B4D);
+}
+
+.filterPanel button,
+.filterPanel input,
+.filterPanel textarea {
+  font: inherit;
+  color: inherit;
+}
+
+.filterHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Basic | JQL switch */
+.filterModes {
+  display: inline-flex;
+  padding: 2px;
+  gap: 2px;
+  border-radius: 6px;
+  background-color: var(--ds-background-neutral, #091E420F);
+}
+
+.filterMode {
+  padding: 2px 12px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  font-weight: 500;
+  color: var(--ds-text-subtle, #44546F);
+  cursor: pointer;
+}
+
+.filterMode:hover {
+  background-color: var(--ds-background-neutral-subtle-hovered, #091E420F);
+}
+
+.filterMode[aria-checked='true'] {
+  background-color: var(--ds-surface-overlay, #FFFFFF);
+  color: var(--ds-text-selected, #0C66E4);
+  box-shadow: var(--ds-shadow-raised, 0 1px 1px #091E4240, 0 0 1px #091E424F);
+}
+
+.filterInput {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border: 1px solid var(--ds-border-input, #8590A2);
+  border-radius: 4px;
+  background-color: var(--ds-background-input, #FFFFFF);
+  color: var(--ds-text-subtle, #44546F);
+}
+
+.filterInput:focus-within,
+.filterJql:focus-within {
+  border-color: var(--ds-border-focused, #388BFF);
+  box-shadow: inset 0 0 0 1px var(--ds-border-focused, #388BFF);
+}
+
+.filterInput input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: none;
+  color: var(--ds-text, #172B4D);
+}
+
+.filterNote {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 4px;
+  background-color: var(--ds-background-information, #E9F2FF);
+}
+
+/* Basic: fields on the left, the picked field's options on the right */
+.filterBasic {
+  display: flex;
+  min-height: 220px;
+  border-top: 1px solid var(--ds-border, #091E4224);
+}
+
+.filterFields {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 160px;
+  gap: 2px;
+  padding: 8px 8px 0 0;
+  border-right: 1px solid var(--ds-border, #091E4224);
+}
+
+.filterField {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.filterField > span:first-child {
+  flex: 1;
+}
+
+.filterField:hover {
+  background-color: var(--ds-background-neutral-subtle-hovered, #091E420F);
+}
+
+.filterField[aria-selected='true'] {
+  background-color: var(--ds-background-selected, #E9F2FF);
+  color: var(--ds-text-selected, #0C66E4);
+}
+
+.filterBadge {
+  min-width: 16px;
+  margin-left: 6px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background-color: var(--ds-background-selected-bold, #0C66E4);
+  color: var(--ds-text-inverse, #FFFFFF);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
+}
+
+.filterField .filterBadge {
+  margin-left: 0;
+}
+
+.filterOptions {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+  padding: 8px 0 0 8px;
+}
+
+.filterOptions .filterInput {
+  margin-bottom: 6px;
+}
+
+.filterOption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.filterOption:hover {
+  background-color: var(--ds-background-neutral-subtle-hovered, #091E420F);
+}
+
+.filterOption input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--ds-background-selected-bold, #0C66E4);
+}
+
+.filterEmpty {
+  margin: 0;
+  padding: 6px 8px;
+  color: var(--ds-text-subtlest, #626F86);
+}
+
+/* JQL editor */
+.filterJql {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px;
+  border: 1px solid var(--ds-border-input, #8590A2);
+  border-radius: 4px;
+  background-color: var(--ds-background-input, #FFFFFF);
+}
+
+.filterJqlInvalid,
+.filterJqlInvalid:focus-within {
+  border-color: var(--ds-border-danger, #E2483D);
+  box-shadow: inset 0 0 0 1px var(--ds-border-danger, #E2483D);
+}
+
+.filterJqlGutter,
+.filterJql textarea {
+  font-family: var(--ds-font-family-code, ui-monospace, Menlo, Consolas, monospace);
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.filterJqlGutter {
+  min-width: 16px;
+  padding-top: 2px;
+  color: var(--ds-text-subtlest, #626F86);
+  text-align: right;
+  user-select: none;
+}
+
+.filterJql textarea {
+  flex: 1;
+  min-width: 0;
+  padding: 2px 0;
+  border: none;
+  outline: none;
+  resize: none;
+  background: none;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow: hidden;
+}
+
+.filterJqlFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+}
+
+.filterJqlStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ds-text-subtlest, #626F86);
+}
+
+.filterJqlError {
+  color: var(--ds-text-danger, #AE2A19);
+}
+
+.filterLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--ds-link, #0C66E4) !important;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.filterLink:hover {
+  text-decoration: underline;
+}
