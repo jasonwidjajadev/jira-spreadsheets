@@ -15,6 +15,8 @@ import { token } from '@atlaskit/tokens';
 import sum from './assets/sum.png'
 import { ROW_COUNT, COL_COUNT } from './sheet/types'
 import { useSheet } from './sheet/useSheet'
+import { EMPTY_FILTER } from './filter/fields'
+import { FilterPopup } from './filter/FilterPopup'
 
 registerAllModules()
 
@@ -35,7 +37,8 @@ const textSizes = [8, 9, 10, 11, 12, 14, 16, 18, 24, 36].map((size) => ({
 console.log(ChevronDownIcon)
 
 function App() {
-  const [filter, setFilter] = useState(false)
+  // what's ticked in the filter builder. buildFilterJql(filter) gives the JQL
+  const [filter, setFilter] = useState(EMPTY_FILTER)
   const [sumOpen, setSumOpen] = useState(false)
   const sheet = useSheet()
   
@@ -94,7 +97,7 @@ function App() {
           </Button>
         </div>
 
-        <Button isSelected={filter} appearance='subtle' onClick={() => setFilter(!filter)}>Filter</Button>
+        <FilterPopup value={filter} onChange={setFilter} />
 
         <Popup
           // shouldRenderToParent
