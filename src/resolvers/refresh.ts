@@ -1,10 +1,10 @@
 import type { Request } from "@forge/resolver";
-import type { RefreshSheetResponse } from "../../shared/api";
+import type { RefreshSheetRequest, RefreshSheetResponse } from "../../shared/api";
 import { countIssues, needsConsent } from "../clients/jira";
 import * as cells from "../repositories/cells";
 import { ensureMigrated } from "../repositories/migrations";
 import * as sheets from "../repositories/sheets";
-import { refreshProjectSheet } from "../services/refresh";
+import { refreshSavedSheet } from "../services/refresh";
 import type { SheetRepo } from "../services/sheet";
 import { getProjectContext } from "../utils/context";
 
@@ -21,8 +21,26 @@ const repo: SheetRepo = { ...sheets, ...cells };
 export const refreshSheet = async (
   req: Request,
 ): Promise<RefreshSheetResponse> => {
+  const payload: unknown = req.payload
+
+  if (
+    typeof payload !== "object" ||
+    payload === null ||
+    !("sheetId" in payload) ||
+    typeof payload.sheetId !== "string" ||
+    !payload.sheetId
+  ) {
+    throw new Error("refreshSheet requires a sheetId.");
+  }
+
   const { projectId } = getProjectContext(req);
   await ensureMigrated();
   // consent errors must reach forge so it can show the "allow access" prompt
-  return refreshProjectSheet(projectId, repo, countIssues, needsConsent);
+  return refreshSavedSheet(
+    projectId,
+    (payload as RefreshSheetRequest).sheetId,
+    repo,
+    countIssues,
+    needsConsent
+  );
 };

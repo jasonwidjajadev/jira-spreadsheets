@@ -88,9 +88,20 @@ export type RunQueryResponse = {
 
 // ---- refresh (src/resolvers/refresh.ts) ----
 
+export type RefreshSheetRequest = { sheetId: string; }
+
+export type RefreshTarget = {
+  ref: string;
+  sheetId: string;
+  rowIdx: number;
+  colIdx: number;
+  jql: string;
+  cellVersion: number;
+}
+
 export type RefreshResult =
-  | { cell: string; ok: true; count: number }
-  | { cell: string; ok: false; error: string };
+  | (RefreshTarget & { ok: true; count: number })
+  | (RefreshTarget & { ok: false; error: string });
 
 // invoke("refreshSheet")
 export type RefreshSheetResponse = { results: RefreshResult[] };
