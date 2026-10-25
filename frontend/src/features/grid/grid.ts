@@ -43,7 +43,8 @@ export const cellsToGrid = (cells: Cell[]): LoadedGrid => {
         data[rowIdx][colIdx] = cell.value
         break
       case 'jql':
-        data[rowIdx][colIdx] = `JQL: ${cell.value.jql}`
+        // data[rowIdx][colIdx] = `JQL: ${cell.value.jql}`
+        data[rowIdx][colIdx] = '…'
         jql.set(cellKey(rowIdx, colIdx), cell.value)
         break
       case 'empty':
