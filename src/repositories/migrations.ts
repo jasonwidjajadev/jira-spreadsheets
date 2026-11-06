@@ -144,6 +144,13 @@ CREATE TABLE IF NOT EXISTS sheet_user_state (
   PRIMARY KEY (sheet_id, account_id)
 )`;
 
+const V3_ALTER_PROJECTS = `
+  ALTER TABLE projects
+    ADD COLUMN refresh_requested_version BIGINT NOT NULL DEFAULT 0,
+    ADD COLUMN refresh_completed_version BIGINT NOT NULL DEFAULT 0,
+    ADD COLUMN refresh_not_before TIMESTAMP(3) NULL;
+`
+
 // never rename or edit a step once deployed, add a new one instead
 // v001-v005 are the old v1 tables. the v3_000 steps drop them, so every env
 // loses its v1 data once, then v3 makes the new tables fresh
@@ -213,7 +220,8 @@ migrationRunner
   .enqueue("v3_015_capacity_operations", `ALTER TABLE sheets
     ADD COLUMN capacity_token VARCHAR(36) NULL,
     ADD COLUMN capacity_expires_at TIMESTAMP(3) NULL,
-    ADD COLUMN capacity_pending BOOLEAN NOT NULL DEFAULT FALSE`);
+    ADD COLUMN capacity_pending BOOLEAN NOT NULL DEFAULT FALSE`)
+  .enqueue("v3_alter_projects_with_requested_and_completed_cols", V3_ALTER_PROJECTS);
 
 let migrated: Promise<string[]> | null = null;
 

@@ -247,9 +247,9 @@ export const refreshProject = async (
   },
   fromJira?: { repo: FromJiraRepo; searchIssues: SearchFromJira },
   notify?: (sheetId: string) => Promise<void>,
+  rethrow?: (err: unknown) => boolean
 ): Promise<void> => {
   const errors: unknown[] = [];
-
   // one at a time, so a big project doesn't flood jira
   for (const sheet of await repo.listSheets(projectId)) {
     try {
@@ -258,7 +258,7 @@ export const refreshProject = async (
         sheet.id,
         repo,
         jira,
-        undefined,
+        rethrow,
         capacity,
         fromJira,
         notify,

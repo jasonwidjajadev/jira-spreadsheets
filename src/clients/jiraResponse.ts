@@ -20,14 +20,24 @@ export type JiraSearchBody = {
 // one page of a search, with one field's value per issue
 export type IssuePage = { values: number[]; nextPageToken: string | null };
 
+export class JiraHttpError extends Error {
+  constructor(readonly status: number, message: string) {
+    super(message);
+    this.name = 'JiraHttpError';
+  }
+}
+
+export const isRetryableJiraError = (error: unknown): boolean => error instanceof JiraHttpError && error.status === 429;
+
 const errorFromResponse =(status: number, body: JiraErrorBody): Error => {
   const messages = [
     ...(body.errorMessages ?? []),
     ...Object.values(body.errors ?? {}),
   ];
 
-  return new Error(
-    messages.length > 0 ? messages.join(" ") : `Jira returned ${status}`,
+  return new JiraHttpError(
+    status,
+    messages.length > 0 ? messages.join("") : `Jira returned ${status}`
   );
 };
 

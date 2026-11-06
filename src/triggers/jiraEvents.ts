@@ -6,6 +6,7 @@
 
 import { queueProjectRefresh } from "../clients/queue";
 import { ensureMigrated } from "../repositories/migrations";
+import { requestProjectRefresh } from "../repositories/projectRefresh";
 import { findSprintSheetProjects } from "../repositories/sheets";
 import { projectsForEvent, type JiraEvent } from "../services/refresh";
 
@@ -16,13 +17,15 @@ import { projectsForEvent, type JiraEvent } from "../services/refresh";
  * @throws if the sprint lookup or the queue fails, so forge retries
  */
 export const handler = async (event: JiraEvent): Promise<void> => {
-  const projectIds = await projectsForEvent(event, async (sprintId) => {
-    // only sprint events read the database
-    await ensureMigrated();
-    return findSprintSheetProjects(sprintId);
-  });
+  await ensureMigrated();
+
+  const projectIds = await projectsForEvent(
+    event,
+    findSprintSheetProjects
+  );
 
   for (const projectId of projectIds) {
+    await requestProjectRefresh(projectId);
     await queueProjectRefresh(projectId);
   }
 };

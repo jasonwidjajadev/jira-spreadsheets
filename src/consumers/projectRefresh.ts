@@ -17,6 +17,8 @@ import * as sheets from "../repositories/sheets";
 import type { IssueRow } from "../services/fromJira";
 import { refreshProject } from "../services/refresh";
 import type { SheetRepo } from "../services/sheet";
+import { completeProjectRefresh, readPendingRefresh } from "../repositories/projectRefresh";
+import { isRetryableJiraError } from "../clients/jiraResponse";
 
 const repo: SheetRepo = { ...sheets, ...cells };
 
@@ -32,6 +34,9 @@ export const handler = async (event: AsyncEvent): Promise<void> => {
 
   await ensureMigrated();
   try {
+    const targetVersion = await readPendingRefresh(projectId);
+    if (targetVersion === null) return;
+
     await refreshProject(
       projectId,
       repo,
@@ -49,7 +54,10 @@ export const handler = async (event: AsyncEvent): Promise<void> => {
         searchIssues: searchFromJiraIssuesAsApp,
       },
       (id) => notifySheet(projectId, id, "jira_changed"),
+      isRetryableJiraError
     );
+
+    await completeProjectRefresh(projectId, targetVersion);
   } catch (err) {
     // ids and the message only, never jira issue data
     const message = err instanceof Error ? err.message : String(err);
