@@ -7,13 +7,20 @@ const { rebuildFromJiraRows, rebuildJiraRows } = vi.hoisted(() => ({
 vi.mock("../../src/services/fromJira", () => ({ rebuildFromJiraRows }));
 vi.mock("../../src/services/capacity", () => ({ rebuildJiraRows }));
 import { refreshProjectSheet } from "../../src/services/refresh";
-import type { SheetRepo } from "../../src/services/sheet";
 import type { MetricJira } from "../../src/services/query";
 
-const refresh = (type: string, notify: (id: string) => Promise<void>) => {
-  const repo = {
-    findSheet: async () => ({ id: "s1", projectId: "10000", type }),
-  } as unknown as SheetRepo;
+const refresh = (
+  type: "from_jira" | "sprint_capacity",
+  notify: (id: string) => Promise<void>,
+) => {
+  const repo: Parameters<typeof refreshProjectSheet>[2] = {
+    findSheet: async () => ({ id: "s1", projectId: "10000", name: "Sheet 1", order: 0, type }),
+    listJqlCellsForRefresh: async () => {
+      throw new Error("Template refresh must skip grid cells.");
+    },
+    saveResults: async () => 0,
+    markJiraSync: async () => {},
+  };
   const deps = { repo: {}, searchIssues: vi.fn() } as never;
   return refreshProjectSheet(
     "10000",

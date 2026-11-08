@@ -3,6 +3,7 @@ import type {
   ImportRepo,
   ImportedCellWrite,
 } from "../../src/services/importCsv";
+import type { refreshProjectSheet } from "../../src/services/refresh";
 import type { CellRow, SheetRow } from "../../src/services/sheet";
 
 const emptyCell = (rowIdx: number, colIdx: number): CellRow => ({
@@ -51,7 +52,7 @@ export const importFixture = () => {
     cells.set(sheetId, stored);
   };
 
-  const repo: ImportRepo = {
+  const repo: ImportRepo & Parameters<typeof refreshProjectSheet>[2] = {
     findSheet: async (id) => sheets.find((sheet) => sheet.id === id) ?? null,
     listSheets: async (projectId) =>
       sheets.filter((sheet) => sheet.projectId === projectId),
@@ -89,6 +90,10 @@ export const importFixture = () => {
     },
     touchSheet: async () => {},
     listCells: async (sheetId) => [...(cells.get(sheetId)?.values() ?? [])],
+    listJqlCellsForRefresh: async (sheetId) =>
+      [...(cells.get(sheetId)?.values() ?? [])]
+        .filter((cell) => cell.kind === "jql")
+        .map(({ rowIdx, colIdx, value, cachedResult }) => ({ rowIdx, colIdx, value, cachedResult })),
     upsertCells: async (sheetId, writes, accountId) => {
       const stored = cells.get(sheetId) ?? new Map<string, CellRow>();
       for (const cell of writes) {

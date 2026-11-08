@@ -62,6 +62,29 @@ export const listSheets = async (projectId: string): Promise<SheetRow[]> => {
   return rows.map(rowToSheet);
 };
 
+export const listRefreshableSheetIds = async (projectId: string): Promise<string[]> => {
+  const { rows } = await sql
+    .prepare<{ id: string }>(
+      `SELECT s.id
+        FROM sheets AS s
+        WHERE s.project_id = ?
+          AND (
+            s.sheet_type IN ('from_jira', 'sprint_capacity')
+            OR EXISTS (
+              SELECT 1
+              FROM cells AS c
+              WHERE c.sheet_id = s.id
+                AND c.kind = 'jql'
+            )
+          )
+        ORDER BY s.sheet_order, s.created_at, s.id`
+    )
+    .bindParams(projectId)
+    .execute();
+
+  return rows.map(({ id }) => id);
+}
+
 /**
  * Gets one sheet by id.
  *

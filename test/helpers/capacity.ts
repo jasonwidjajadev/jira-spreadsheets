@@ -1,5 +1,6 @@
 import type { RowInput } from "../../shared/api";
 import type { JiraRow, CapacityLease, CapacityRepo } from "../../src/services/capacity";
+import type { refreshProjectSheet } from "../../src/services/refresh";
 import type { CapacityRow } from "../../src/services/sprint";
 import type { SheetRepo, SheetRow } from "../../src/services/sheet";
 
@@ -27,7 +28,7 @@ export const capacityFixture = <R extends JiraRow = CapacityRow>() => {
       throw new Error("Lease expired");
     }
   };
-  const repo: CapacityRepo<R> & SheetRepo = {
+  const repo: CapacityRepo<R> & SheetRepo & Parameters<typeof refreshProjectSheet>[2] = {
     findSheet: async (id) => (id === sheet.id ? structuredClone(sheet) : null),
     listSheets: async () => [structuredClone(sheet)],
     readSheetNumber: async () => 1,
@@ -38,6 +39,9 @@ export const capacityFixture = <R extends JiraRow = CapacityRow>() => {
     touchSheet: async () => {},
     listCells: async () => {
       throw new Error("Template must not load cells");
+    },
+    listJqlCellsForRefresh: async () => {
+      throw new Error("Template must not load JQL cells");
     },
     upsertCells: async () => {
       throw new Error("Template must not write cells");

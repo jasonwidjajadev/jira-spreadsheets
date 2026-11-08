@@ -58,3 +58,4 @@ export const completeProjectRefresh = async ( projectId: string, targetVersion: 
     .bindParams(targetVersion, projectId)
     .execute();
 }
+

@@ -3,9 +3,9 @@ import type { Request } from '@forge/resolver';
 
 import { projectsForEvent, refreshCells, refreshProject, refreshProjectSheet, toRefreshCells } from '../../src/services/refresh';
 import { readSheetId } from '../../src/utils/payload';
-import type { CellRow, ResultSave, SheetRepo, SheetRow } from '../../src/services/sheet';
+import type { CellRow, ResultSave, SheetRow } from '../../src/services/sheet';
 import { capacityFixture } from '../helpers/capacity';
-import type { Cell, Metric, SheetType } from '../../shared/api';
+import type { Metric, SheetType } from '../../shared/api';
 import type { MetricJira } from '../../src/services/query';
 import { refreshSheet } from '../../src/resolvers/refresh';
 
@@ -91,31 +91,19 @@ type JiraSync = { startedAt: Date; changed: boolean; complete: boolean };
 // and sheet times. every changed save counts as written
 const repoWith = (
     rows: Partial<CellRow>[], type: SheetType = 'blank',
-): SheetRepo & { saves: ResultSave[]; syncs: JiraSync[] } => ({
+): Parameters<typeof refreshProjectSheet>[2] & { saves: ResultSave[]; syncs: JiraSync[] } => ({
     saves: [],
     syncs: [],
     findSheet: async (sheetId) => (sheetId === 's1'
         ? { id: 's1', projectId: '10000', name: 'Sheet 1', type, order: 0 }
         : null),
-    listSheets: async () => [],
-    readSheetNumber: async () => 1,
-    claimSheetNumber: async () => true,
-    insertSheet: async () => true,
-    updateSheetName: async () => true,
-    removeSheetData: async () => {},
-    touchSheet: async () => {},
-    listCells: async () => rows.map((row) => ({
-        rowIdx: 0, colIdx: 0, kind: 'manual', value: '', isBold: false, isItalic: false, isStrikeThrough: false,
-        fontSize: null, fontColor: null, isStrikethrough: false, fillColor: null,
-        hAlign: null, fontFamily: null, borders: null, cachedResult: null,
-        syncedAt: null, updatedBy: null, updatedAt: '',
-        ...row,
-    })),
-    upsertCells: async () => {},
-    clearCells: async () => {},
-    formatCells: async () => {},
-    deleteLines: async () => {},
-    saveColumnWidths: async () => {},
+    listJqlCellsForRefresh: async () =>
+        rows.filter((row) => row.kind === 'jql').map((row) => ({
+            rowIdx: row.rowIdx ?? 0,
+            colIdx: row.colIdx ?? 0,
+            value: row.value ?? null,
+            cachedResult: row.cachedResult ?? null,
+        })),
     async saveResults(_sheetId, saves) {
         this.saves.push(...saves);
         return saves.filter((save) => save.changed).length;
@@ -123,8 +111,6 @@ const repoWith = (
     async markJiraSync(_sheetId, startedAt, changed, complete) {
         this.syncs.push({ startedAt, changed, complete });
     },
-    readLastSeen: async () => null,
-    markSeen: async () => {},
 });
 
 const jqlRow = (
@@ -154,16 +140,10 @@ test('an empty saved Basic filter reloads and refreshes within the trusted proje
     expect(response.results).toEqual([{ cell: 'A1', ok: true, count: 12 }]);
 });
 
-test('toRefreshCells keeps only jql cells and names them A1-style', () => {
-    const base = {
-        sheetId: 's1', isBold: false, isItalic: false, isStrikethrough: false, fontSize: null, fontColor: null,
-        fillColor: null, hAlign: null, fontFamily: null, borders: null,
-        updatedBy: null, updatedAt: '',
-    };
-    const cells: Cell[] = [
-        { ...base, rowIdx: 0, colIdx: 0, kind: 'jql', value: { jql: 'status = Done', metric: 'count' }, result: null, syncedAt: null },
-        { ...base, rowIdx: 0, colIdx: 1, kind: 'manual', value: 'hello' },
-        { ...base, rowIdx: 4, colIdx: 2, kind: 'jql', value: { jql: 'priority = High', metric: 'count' }, result: 3, syncedAt: '' },
+test('toRefreshCells decodes stored queries and names them A1-style', () => {
+    const cells = [
+        { rowIdx: 0, colIdx: 0, value: '{"jql":"status = Done","metric":"count"}', cachedResult: null },
+        { rowIdx: 4, colIdx: 2, value: '{"jql":"priority = High","metric":"count"}', cachedResult: '3' },
     ];
 
     assert.deepStrictEqual(toRefreshCells(cells), [
@@ -316,21 +296,22 @@ const projectRepo = () => {
     const imported: SheetRow = { ...blank, id: 's3', name: 'Import', type: 'import_csv', order: 2 };
     const listed: string[] = [];
     const saved: string[] = [];
-    const project: typeof repo = {
+    const project: typeof repo & Parameters<typeof refreshProject>[1] = {
         ...repo,
-        listSheets: async (projectId) => {
+        listRefreshableSheetIds: async (projectId) => {
             listed.push(projectId);
-            return [sheet, blank, imported];
+            return [sheet.id, blank.id, imported.id];
         },
         findSheet: async (id) => (id === 's1' ? repo.findSheet(id) : [blank, imported].find((s) => s.id === id) ?? null),
-        listCells: async (id) => repoWith([jqlRow(0, 0, `id = ${id}`)]).listCells(id),
+        listJqlCellsForRefresh: async (id) =>
+            repoWith([jqlRow(0, 0, `id = ${id}`)]).listJqlCellsForRefresh(id),
         saveResults: async (id) => { saved.push(id); return 0; },
         markJiraSync: async () => {},
     };
     return { project, listed, saved };
 };
 
-test('refreshProject refreshes every sheet in the project, imported ones too', async () => {
+test('refreshProject refreshes eligible sheets, including imported ones', async () => {
     const { project, listed, saved } = projectRepo();
     const queries: string[] = [];
     let searches = 0;

@@ -13,11 +13,10 @@ import { ensureMigrated } from "../repositories/migrations";
 import * as sheets from "../repositories/sheets";
 import { refreshProjectSheet } from "../services/refresh";
 import type { IssueRow } from "../services/fromJira";
-import type { SheetRepo } from "../services/sheet";
 import { getProjectContext } from "../utils/context";
 import { readSheetId } from "../utils/payload";
 
-const repo: SheetRepo = { ...sheets, ...cells };
+const repo = { ...sheets, ...cells };
 
 /**
  * Reruns every jql cell in one tab.

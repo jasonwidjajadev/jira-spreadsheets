@@ -1,11 +1,11 @@
 import type {
-  Cell,
+  JqlCellValue,
   Metric,
   RefreshResult,
   RefreshSheetResponse,
 } from "../../shared/api";
 import { runMetricQuery, type MetricJira } from "./query";
-import { rowToCell, type ResultSave, type SheetRepo } from "./sheet";
+import type { CellRow, ResultSave, SheetRepo } from "./sheet";
 import { rebuildJiraRows, type CapacityRepo } from "./capacity";
 import {
   rebuildFromJiraRows,
@@ -21,6 +21,8 @@ export type RefreshCell = {
   metric?: Metric;
   value?: unknown;
 };
+
+export type JqlRefreshRow = Pick<CellRow, "rowIdx" | "colIdx" | "value" | "cachedResult">;
 
 /**
  * Reruns every Jira-backed cell and returns the new values.
@@ -79,25 +81,23 @@ export const refreshCells = async (
 const cellRef = (rowIdx: number, colIdx: number) =>
   `${String.fromCharCode(65 + colIdx)}${rowIdx + 1}`;
 
-/**
- * Keeps the jql cells and turns them into what refreshCells wants.
- *
- * @param cells the saved cells from loadSheet
- * @returns one { ref, jql, metric } per jql cell,
- *   e.g. { ref: "A1", jql: "status = Done", metric: "count" }
- */
-export const toRefreshCells = (cells: Cell[]): RefreshCell[] =>
-  cells.flatMap((cell) =>
-    cell.kind === "jql"
-      ? [
-          {
-            ref: cellRef(cell.rowIdx, cell.colIdx),
-            jql: cell.value.jql,
-            metric: cell.value.metric,
-          },
-        ]
-      : [],
-  );
+/** Decodes the stored JQL and labels each cell with its grid reference. */
+export const toRefreshCells = (rows: JqlRefreshRow[]): RefreshCell[] =>
+  rows.map((row) => {
+    const query = JSON.parse(row.value ?? "") as Pick<JqlCellValue, "jql" | "metric">;
+    return {
+      ref: cellRef(row.rowIdx, row.colIdx),
+      jql: query.jql,
+      metric: query.metric,
+    };
+  });
+
+type SheetRefreshRepo = Pick<
+  SheetRepo,
+  "findSheet" | "saveResults" | "markJiraSync"
+> & {
+  listJqlCellsForRefresh: (sheetId: string) => Promise<JqlRefreshRow[]>;
+};
 
 /**
  * Reruns every jql cell in one tab, each with its own metric.
@@ -118,7 +118,7 @@ export const toRefreshCells = (cells: Cell[]): RefreshCell[] =>
 export const refreshProjectSheet = async (
   projectId: string,
   sheetId: string,
-  repo: SheetRepo,
+  repo: SheetRefreshRepo,
   jira: MetricJira,
   rethrow?: (err: unknown) => boolean,
   capacity?: {
@@ -165,9 +165,7 @@ export const refreshProjectSheet = async (
   const startedAt = new Date();
 
   // raw rows keep each query's stored text for the stale-write check
-  const rows = (await repo.listCells(sheetId)).filter(
-    (row) => row.kind === "jql",
-  );
+  const rows = await repo.listJqlCellsForRefresh(sheetId);
 
   // look up the story points field at most once per refresh,
   // and not at all if no cell needs it
@@ -179,7 +177,7 @@ export const refreshProjectSheet = async (
 
   // async so a bad filter fails just that cell instead of the whole refresh
   const response = await refreshCells(
-    toRefreshCells(rows.map((row) => rowToCell(sheetId, row))),
+    toRefreshCells(rows),
     async (jql, metric) =>
       (await runMetricQuery(projectId, metric, jql, sharedJira)).value,
     rethrow,
@@ -221,8 +219,12 @@ export const refreshProjectSheet = async (
   return response;
 };
 
+type ProjectRefreshRepo = SheetRefreshRepo & {
+  listRefreshableSheetIds: (projectId: string) => Promise<string[]>;
+};
+
 /**
- * Refreshes every sheet in a project, one after another.
+ * Refreshes each eligible sheet in a project, one after another.
  * the #6 trigger calls this as the app, with nobody watching.
  * every type goes through refreshProjectSheet, so imported sheets'
  * jql cells update too. a cell with bad jql only fails that cell.
@@ -239,7 +241,7 @@ export const refreshProjectSheet = async (
  */
 export const refreshProject = async (
   projectId: string,
-  repo: SheetRepo,
+  repo: ProjectRefreshRepo,
   jira: MetricJira,
   capacity: {
     repo: CapacityRepo;
@@ -251,11 +253,11 @@ export const refreshProject = async (
 ): Promise<void> => {
   const errors: unknown[] = [];
   // one at a time, so a big project doesn't flood jira
-  for (const sheet of await repo.listSheets(projectId)) {
+  for (const sheetId of await repo.listRefreshableSheetIds(projectId)) {
     try {
       await refreshProjectSheet(
         projectId,
-        sheet.id,
+        sheetId,
         repo,
         jira,
         rethrow,

@@ -16,11 +16,10 @@ import { ensureMigrated } from "../repositories/migrations";
 import * as sheets from "../repositories/sheets";
 import type { IssueRow } from "../services/fromJira";
 import { refreshProject } from "../services/refresh";
-import type { SheetRepo } from "../services/sheet";
 import { completeProjectRefresh, readPendingRefresh } from "../repositories/projectRefresh";
 import { isRetryableJiraError } from "../clients/jiraResponse";
 
-const repo: SheetRepo = { ...sheets, ...cells };
+const repo = { ...sheets, ...cells };
 
 /**
  * Refreshes every sheet in the queued project.

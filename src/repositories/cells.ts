@@ -7,6 +7,7 @@ import type {
   ResultSave,
 } from "../services/sheet";
 import type { ImportedCellWrite } from "../services/importCsv";
+import type { JqlRefreshRow } from "../services/refresh";
 
 // keeps each statement's parameter list a sensible size
 const CHUNK_SIZE = 500;
@@ -81,6 +82,23 @@ export const listCells = async (sheetId: string): Promise<CellRow[]> => {
     syncedAt: row.syncedAt === null ? null : toTimestamp(row.syncedAt),
     updatedAt: toTimestamp(row.updatedAt),
   }));
+};
+
+export const listJqlCellsForRefresh = async (sheetId: string): Promise<JqlRefreshRow[]> => {
+  const { rows } = await sql
+    .prepare<JqlRefreshRow>(
+      `SELECT row_idx AS rowIdx,
+              col_idx AS colIdx,
+              value,
+              cached_result AS cachedResult
+        FROM cells
+        WHERE sheet_id = ? AND kind = 'jql'
+        ORDER BY row_idx, col_idx`,
+    )
+    .bindParams(sheetId)
+    .execute();
+
+  return rows;
 };
 
 // format fields and their columns, column names only ever come from here

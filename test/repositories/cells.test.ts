@@ -5,7 +5,7 @@ vi.mock("@forge/sql", () => ({
   sql: { prepare: (query: string) => { prepare(query); return { bindParams: (...params: unknown[]) => { bindParams(...params); return { execute }; } }; } },
 }));
 
-import { clearCells, deleteLines, formatCells, listCells, saveResults, upsertCells } from "../../src/repositories/cells";
+import { clearCells, deleteLines, formatCells, listCells, listJqlCellsForRefresh, saveResults, upsertCells } from "../../src/repositories/cells";
 
 // a query with its whitespace squashed, so tests can match on it
 const query = (call: number) => String(prepare.mock.calls[call][0]).replace(/\s+/g, " ");
@@ -60,6 +60,15 @@ test("listing reads the saved result and turns dates into iso strings", async ()
   expect(query(0)).toContain("cached_result AS cachedResult, jql_last_synced_at AS syncedAt");
   expect(row.cachedResult).toBe("53");
   expect(row.syncedAt).toBe("2026-10-30T04:12:00.000Z");
+});
+
+test("refresh reads only saved JQL cells and returns their stored query text", async () => {
+  const rows = [{ rowIdx: 2, colIdx: 1, value: '{"jql": "", "metric": "count"}', cachedResult: "7" }];
+  execute.mockResolvedValueOnce({ rows });
+
+  expect(await listJqlCellsForRefresh("s1")).toEqual(rows);
+  expect(query(0)).toContain("SELECT row_idx AS rowIdx, col_idx AS colIdx, value, cached_result AS cachedResult FROM cells WHERE sheet_id = ? AND kind = 'jql' ORDER BY row_idx, col_idx");
+  expect(bindParams).toHaveBeenCalledWith("s1");
 });
 
 test("formatting names only the sent columns and binds their values", async () => {
