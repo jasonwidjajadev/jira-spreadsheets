@@ -189,13 +189,9 @@ Run Forge commands from the repository root, where `manifest.yml` is located. Th
 
 ## Contributors
 
-- Jason Widjaja
-- Andy Ruan
-- Arshia John
-- Guangsi Zeng
-- Unaiza Hubab
-- Regan Benedetti
-
-## License
-
-MIT License.
+- Jason Widjaja (Project Lead + Product Owner + Full Stack Developer)
+- Andy Ruan (Scrum Masters + Backend Developer)
+- Arshia John (Frontend Developer)
+- Guangsi Zeng (Backend Developer)
+- Unaiza Hubab (Frontend Developer)
+- Regan Benedetti (Frontend Developer)
